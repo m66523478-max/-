@@ -1,257 +1,85 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>قالب السرد والظلال</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background: #111827;
-      color: #f8fafc;
-      font-family: system-ui, -apple-system, sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 16px;
-      gap: 14px;
+import os
+import subprocess
+from pathlib import Path
+
+# 1. إعداد المشاهد (النصوص والأوصاف البصرية لكل مشهد)
+scenes = [
+    {
+        "name": "scene_01",
+        "duration": 4,
+        "prompt": "Minimalist vertical 9:16 illustration, dark maroon background, silhouetted figure raising hands in supplication, clean flat motion design, no text"
+    },
+    {
+        "name": "scene_02",
+        "duration": 5,
+        "prompt": "Minimalist vertical 9:16 illustration, warm peach background, glowing moon, clean flat motion style, no text"
     }
-    .top-bar {
-      width: 100%;
-      max-width: 390px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .top-bar a { color: #93c5fd; text-decoration: none; font-size: 14px; }
-    canvas {
-      width: 100%;
-      max-width: 390px;
-      aspect-ratio: 9 / 16;
-      border-radius: 18px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
-      background: #4a0e1c;
-    }
-    .controls, .editor {
-      width: 100%;
-      max-width: 390px;
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .editor {
-      background: #1e293b;
-      padding: 12px;
-      border-radius: 12px;
-      flex-direction: column;
-    }
-    .editor label { font-size: 12px; color: #cbd5e1; }
-    .editor input {
-      width: 100%;
-      padding: 8px 10px;
-      border-radius: 8px;
-      border: 1px solid #475569;
-      background: #0f172a;
-      color: #fff;
-      font-size: 14px;
-    }
-    button {
-      flex: 1;
-      background: #b91c1c;
-      color: #fff;
-      border: none;
-      padding: 10px 14px;
-      border-radius: 10px;
-      font-size: 14px;
-      cursor: pointer;
-    }
-    button.secondary { background: #334155; }
-  </style>
-</head>
-<body>
-  <div class="top-bar">
-    <a href="../index.html">← العودة للمكتبة</a>
-    <span>قالب السرد 9:16</span>
-  </div>
+]
 
-  <canvas id="stage" width="1080" height="1920"></canvas>
+output_dir = Path("build")
+output_dir.mkdir(exist_ok=True)
 
-  <div class="controls">
-    <button id="toggleBtn">إيقاف / تشغيل</button>
-    <button id="restartBtn" class="secondary">إعادة المشهد</button>
-  </div>
 
-  <div class="editor">
-    <label>الجملة الأولى:</label>
-    <input id="s1Input" value="اللي بذنبه بيتوب" />
-    <label>الجملة الثانية (مع العدّاد):</label>
-    <input id="s2Input" value="ولو كرر الذنب" />
-    <label>نص البطاقة / الآية:</label>
-    <input id="quoteInput" value="فَإِنَّهُ كَانَ لِلْأَوَّابِينَ غَفُورًا" />
-    <label>الكلمة المبرزة:</label>
-    <input id="highlightInput" value="لِلْأَوَّابِينَ" />
-    <button id="applyBtn" class="secondary">تحديث النصوص في المشهد</button>
-  </div>
+def generate_image_with_ai(prompt: str, out_path: Path) -> None:
+    """
+    استبدل هذا الجزء باستدعاء API نموذج توليد الصور بالذكاء الاصطناعي لديك،
+    واحفظ النتيجة في out_path بصيغة PNG.
+    """
+    api_key = os.getenv("IMAGE_AI_API_KEY")
+    if not api_key:
+        raise RuntimeError("يرجى ضبط المتغير البيئي IMAGE_AI_API_KEY قبل التشغيل.")
 
-  <script>
-    const canvas = document.getElementById("stage");
-    const ctx = canvas.getContext("2d");
+    # مثال توضيحي: هنا يتم إرسال prompt ومقاس 9:16 وحفظ الصورة في out_path
+    raise NotImplementedError("اربط هنا استدعاء واجهة توليد الصور الخاصة بك.")
 
-    let scenes = [
-      { start: 0, end: 4.5, bg: "#4a0e1c", text: "اللي بذنبه بيتوب", accent: "#f8fafc", mode: "supplicate" },
-      { start: 4.5, end: 9, bg: "#e8b896", text: "ولو كرر الذنب", maxCount: 1000, accent: "#3b0a14", mode: "count" },
-      { start: 9, end: 15, bg: "#4a0e1c", quote: "فَإِنَّهُ كَانَ لِلْأَوَّابِينَ غَفُورًا", highlight: "لِلْأَوَّابِينَ", mode: "card" },
-      { start: 15, end: 21, bg: "#ecd0ba", text: "كثير الرجوع والتوبة", accent: "#5c1120", mode: "prostrate" }
-    ];
 
-    const totalDuration = 21;
-    let elapsed = 0;
-    let lastTimestamp = null;
-    let paused = false;
+def image_to_clip(image_path: Path, duration: int, clip_path: Path) -> None:
+    """يحوّل الصورة إلى مقطع فيديو 9:16 مع حركة تقريب بطيئة (Zoom) عبر FFmpeg."""
+    cmd = [
+        "ffmpeg", "-y",
+        "-loop", "1",
+        "-i", str(image_path),
+        "-vf", f"scale=1080:1920,zoompan=z='min(zoom+0.0008,1.12)':d={duration*30}:s=1080x1920:fps=30",
+        "-t", str(duration),
+        "-c:v", "libx264",
+        "-pix_fmt", "yuv420p",
+        str(clip_path)
+    ]
+    subprocess.run(cmd, check=True)
 
-    function drawMoon(progress) {
-      ctx.save();
-      const x = 860;
-      const y = 260;
-      ctx.beginPath();
-      ctx.arc(x, y, 72, 0, Math.PI * 2);
-      ctx.fillStyle = progress > 0.5 ? "#fde68a" : "#fca5a5";
-      ctx.globalAlpha = 0.85;
-      ctx.fill();
-      ctx.restore();
-    }
 
-    function drawSilhouette(type, yOffset) {
-      ctx.save();
-      ctx.translate(canvas.width / 2, 1320 + yOffset);
-      ctx.shadowColor = "rgba(0, 0, 0, 0.45)";
-      ctx.shadowBlur = 30;
-      ctx.shadowOffsetX = 14;
-      ctx.shadowOffsetY = 18;
-      ctx.fillStyle = "#0b0b0c";
+def concat_clips(clip_paths: list[Path], final_video: Path) -> None:
+    """يدمج المقاطع المتتالية في ملف فيديو نهائي."""
+    list_file = output_dir / "clips.txt"
+    with list_file.open("w", encoding="utf-8") as f:
+        for p in clip_paths:
+            f.write(f"file '{p.resolve()}'\n")
 
-      if (type === "supplicate") {
-        ctx.beginPath();
-        ctx.arc(0, -145, 54, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.roundRect(-68, -82, 136, 215, 45);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.roundRect(-124, -68, 46, 112, 22);
-        ctx.roundRect(78, -68, 46, 112, 22);
-        ctx.fill();
-      } else {
-        ctx.beginPath();
-        ctx.roundRect(-145, -28, 290, 92, 42);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(-118, 12, 48, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-    }
+    cmd = [
+        "ffmpeg", "-y",
+        "-f", "concat",
+        "-safe", "0",
+        "-i", str(list_file),
+        "-c:v", "libx264",
+        "-pix_fmt", "yuv420p",
+        str(final_video)
+    ]
+    subprocess.run(cmd, check=True)
 
-    function drawQuoteCard(quote, highlight) {
-      const cardW = 900;
-      const cardH = 350;
-      const x = (canvas.width - cardW) / 2;
-      const y = 720;
 
-      ctx.save();
-      ctx.shadowColor = "rgba(0, 0, 0, 0.35)";
-      ctx.shadowBlur = 35;
-      ctx.shadowOffsetY = 16;
-      ctx.fillStyle = "#f4efe6";
-      ctx.beginPath();
-      ctx.roundRect(x, y, cardW, cardH, 36);
-      ctx.fill();
-      ctx.restore();
+def main() -> None:
+    clips = []
+    for scene in scenes:
+        img_path = output_dir / f"{scene['name']}.png"
+        clip_path = output_dir / f"{scene['name']}.mp4"
 
-      ctx.save();
-      ctx.font = "bold 52px sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillStyle = "#7c1d2e";
-      ctx.fillText(quote, canvas.width / 2, y + cardH / 2 - 18);
+        generate_image_with_ai(scene["prompt"], img_path)
+        image_to_clip(img_path, scene["duration"], clip_path)
+        clips.append(clip_path)
 
-      if (highlight) {
-        ctx.font = "bold 36px sans-serif";
-        ctx.fillStyle = "#b91c1c";
-        ctx.fillText(highlight, canvas.width / 2, y + cardH / 2 + 78);
-      }
+    concat_clips(clips, output_dir / "final_output.mp4")
+    print("تم إنشاء الفيديو النهائي في build/final_output.mp4")
 
-      const btnY = y + cardH + 92;
-      ctx.beginPath();
-      ctx.arc(canvas.width / 2, btnY, 54, 0, Math.PI * 2);
-      ctx.fillStyle = "#f4efe6";
-      ctx.fill();
 
-      ctx.fillStyle = "#3b0a14";
-      ctx.fillRect(canvas.width / 2 - 16, btnY - 20, 10, 40);
-      ctx.fillRect(canvas.width / 2 + 6, btnY - 20, 10, 40);
-      ctx.restore();
-    }
-
-    function render(timestamp) {
-      if (!lastTimestamp) lastTimestamp = timestamp;
-      const dt = (timestamp - lastTimestamp) / 1000;
-      lastTimestamp = timestamp;
-
-      if (!paused) elapsed = (elapsed + dt) % totalDuration;
-
-      const scene = scenes.find(s => elapsed >= s.start && elapsed < s.end) || scenes[scenes.length - 1];
-      const localProgress = (elapsed - scene.start) / (scene.end - scene.start);
-
-      ctx.fillStyle = scene.bg;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      drawMoon(elapsed / totalDuration);
-
-      if (scene.mode === "card") {
-        drawQuoteCard(scene.quote, scene.highlight);
-      } else {
-        ctx.save();
-        const slideY = 560 + (1 - Math.min(localProgress * 2.5, 1)) * 50;
-        ctx.globalAlpha = Math.min(localProgress * 3, 1);
-        ctx.font = "bold 76px sans-serif";
-        ctx.fillStyle = scene.accent;
-        ctx.textAlign = "center";
-        ctx.fillText(scene.text, canvas.width / 2, slideY);
-
-        if (scene.maxCount) {
-          const num = Math.floor(1 + localProgress * (scene.maxCount - 1));
-          ctx.font = "bold 98px sans-serif";
-          ctx.fillText(num.toString(), canvas.width / 2, slideY + 125);
-        }
-        ctx.restore();
-
-        drawSilhouette(scene.mode === "prostrate" ? "prostrate" : "supplicate", Math.sin(elapsed * 3) * 10);
-      }
-
-      requestAnimationFrame(render);
-    }
-
-    document.getElementById("toggleBtn").addEventListener("click", () => {
-      paused = !paused;
-      lastTimestamp = null;
-    });
-
-    document.getElementById("restartBtn").addEventListener("click", () => {
-      elapsed = 0;
-      paused = false;
-      lastTimestamp = null;
-    });
-
-    document.getElementById("applyBtn").addEventListener("click", () => {
-      scenes[0].text = document.getElementById("s1Input").value;
-      scenes[1].text = document.getElementById("s2Input").value;
-      scenes[2].quote = document.getElementById("quoteInput").value;
-      scenes[2].highlight = document.getElementById("highlightInput").value;
-      elapsed = 0;
-      paused = false;
-    });
-
-    requestAnimationFrame(render);
-  </script>
-</body>
-</html>
+if __name__ == "__main__":
+    main()
