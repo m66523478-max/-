@@ -3,206 +3,89 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>قالب موشن جرافيك سردي عمودي</title>
+  <title>مكتبة قوالب الموشن جرافيك والأنميشن</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: #141414;
-      color: #fff;
+      background: #0f172a;
+      color: #f8fafc;
       font-family: system-ui, -apple-system, sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
+      padding: 24px 16px;
       min-height: 100vh;
-      gap: 14px;
-      padding: 16px;
     }
-    canvas {
-      width: 100%;
-      max-width: 390px;
-      aspect-ratio: 9 / 16;
-      border-radius: 18px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
-      background: #4a0e1c;
-    }
-    .controls {
+    .container { max-width: 720px; margin: 0 auto; }
+    header { margin-bottom: 24px; text-align: center; }
+    header h1 { font-size: 24px; margin-bottom: 8px; }
+    header p { color: #94a3b8; font-size: 14px; }
+    .grid { display: grid; gap: 16px; }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 18px;
       display: flex;
-      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
     }
-    button {
-      background: #b91c1c;
+    .card h2 { font-size: 17px; margin-bottom: 6px; color: #f1f5f9; }
+    .card p { font-size: 13px; color: #94a3b8; line-height: 1.5; }
+    .badge {
+      display: inline-block;
+      background: #334155;
+      color: #38bdf8;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+    }
+    a.btn {
+      background: #2563eb;
       color: #fff;
-      border: none;
-      padding: 10px 18px;
+      text-decoration: none;
+      padding: 10px 16px;
       border-radius: 10px;
       font-size: 14px;
-      cursor: pointer;
+      white-space: nowrap;
     }
-    button:hover { background: #991b1b; }
+    a.btn:hover { background: #1d4ed8; }
   </style>
 </head>
 <body>
-  <canvas id="stage" width="1080" height="1920"></canvas>
-  <div class="controls">
-    <button id="toggleBtn">إيقاف / تشغيل</button>
-    <button id="restartBtn">إعادة من البداية</button>
+  <div class="container">
+    <header>
+      <h1>مكتبة قوالب الموشن جرافيك والأنميشن</h1>
+      <p>اختر القالب المناسب لبدء المشهد وتعديل نصوصه</p>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <div>
+          <span class="badge">عمودي 9:16</span>
+          <h2>1. قالب السرد والظلال وبطاقة الاقتباس</h2>
+          <p>مخصص للمقاطع القصيرة: انتقالات لونية، عدّاد أرقام، بطاقة إبراز، وظلال شخصيات.</p>
+        </div>
+        <a class="btn" href="templates/narrative-vertical.html">فتح القالب</a>
+      </div>
+
+      <div class="card">
+        <div>
+          <span class="badge">عمودي 9:16</span>
+          <h2>2. قالب النصوص الحركية (Kinetic Typography)</h2>
+          <p>مخصص للقصص التوعوية والتقنية: ظهور الجمل بإيقاع بصري وتباين عالٍ بدون موسيقى.</p>
+        </div>
+        <a class="btn" href="templates/kinetic-text.html">فتح القالب</a>
+      </div>
+
+      <div class="card">
+        <div>
+          <span class="badge">أفقي 16:9</span>
+          <h2>3. قالب المسارات الجيوغرافية</h2>
+          <p>مخصص للخرائط ومسارات الانتقال بين النقاط مع نبضات بصرية وعناوين حركة.</p>
+        </div>
+        <a class="btn" href="templates/geo-route.html">فتح القالب</a>
+      </div>
+    </div>
   </div>
-
-  <script>
-    const canvas = document.getElementById("stage");
-    const ctx = canvas.getContext("2d");
-    const toggleBtn = document.getElementById("toggleBtn");
-    const restartBtn = document.getElementById("restartBtn");
-
-    // تعريف المشاهد (بالثواني)
-    const scenes = [
-      { start: 0, end: 4, bg: "#4a0e1c", text: "اللي بذنبه بيتوب", accent: "#f8fafc", mode: "supplicate" },
-      { start: 4, end: 8, bg: "#e8b896", text: "ولو كرر الذنب", subText: "1000", accent: "#3b0a14", mode: "count" },
-      { start: 8, end: 14, bg: "#4a0e1c", quote: "فَإِنَّهُ كَانَ لِلْأَوَّابِينَ غَفُورًا", highlight: "لِلْأَوَّابِينَ", mode: "card" },
-      { start: 14, end: 21, bg: "#ecd0ba", text: "كثير الرجوع والتوبة", accent: "#5c1120", mode: "prostrate" }
-    ];
-
-    const totalDuration = 21; // ثانية
-    let elapsed = 0;
-    let lastTimestamp = null;
-    let paused = false;
-
-    function drawSilhouette(type, yOffset, scale = 1) {
-      ctx.save();
-      ctx.translate(canvas.width / 2, 1280 + yOffset);
-      ctx.scale(scale, scale);
-
-      // ظل بارز
-      ctx.shadowColor = "rgba(0, 0, 0, 0.45)";
-      ctx.shadowBlur = 28;
-      ctx.shadowOffsetX = 14;
-      ctx.shadowOffsetY = 18;
-      ctx.fillStyle = "#0b0b0c";
-
-      if (type === "supplicate") {
-        // رأس وجذع ويدان مرفوعتان للدعاء
-        ctx.beginPath();
-        ctx.arc(0, -140, 52, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.beginPath();
-        ctx.roundRect(-65, -80, 130, 210, 45);
-        ctx.fill();
-
-        ctx.beginPath();
-        ctx.roundRect(-120, -65, 45, 110, 20);
-        ctx.roundRect(75, -65, 45, 110, 20);
-        ctx.fill();
-      } else {
-        // وضعية سجود مبسطة
-        ctx.beginPath();
-        ctx.roundRect(-140, -30, 280, 90, 40);
-        ctx.fill();
-
-        ctx.beginPath();
-        ctx.arc(-115, 10, 46, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-    }
-
-    function drawQuoteCard(quote, highlight) {
-      const cardW = 880;
-      const cardH = 340;
-      const x = (canvas.width - cardW) / 2;
-      const y = 740;
-
-      ctx.save();
-      ctx.shadowColor = "rgba(0, 0, 0, 0.35)";
-      ctx.shadowBlur = 35;
-      ctx.shadowOffsetY = 16;
-      ctx.fillStyle = "#f4efe6";
-      ctx.beginPath();
-      ctx.roundRect(x, y, cardW, cardH, 34);
-      ctx.fill();
-      ctx.restore();
-
-      ctx.save();
-      ctx.font = "bold 54px sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillStyle = "#7c1d2e";
-      ctx.fillText(quote, canvas.width / 2, y + cardH / 2 - 15);
-
-      if (highlight) {
-        ctx.font = "bold 34px sans-serif";
-        ctx.fillStyle = "#b91c1c";
-        ctx.fillText("المعنى: " + highlight, canvas.width / 2, y + cardH / 2 + 75);
-      }
-
-      // دائرة رمز الإيقاف المؤقت أسفل البطاقة
-      const btnY = y + cardH + 90;
-      ctx.beginPath();
-      ctx.arc(canvas.width / 2, btnY, 54, 0, Math.PI * 2);
-      ctx.fillStyle = "#f4efe6";
-      ctx.fill();
-
-      ctx.fillStyle = "#3b0a14";
-      ctx.fillRect(canvas.width / 2 - 16, btnY - 20, 10, 40);
-      ctx.fillRect(canvas.width / 2 + 6, btnY - 20, 10, 40);
-      ctx.restore();
-    }
-
-    function render(timestamp) {
-      if (!lastTimestamp) lastTimestamp = timestamp;
-      const dt = (timestamp - lastTimestamp) / 1000;
-      lastTimestamp = timestamp;
-
-      if (!paused) {
-        elapsed = (elapsed + dt) % totalDuration;
-      }
-
-      const scene = scenes.find(s => elapsed >= s.start && elapsed < s.end) || scenes[scenes.length - 1];
-      const localProgress = (elapsed - scene.start) / (scene.end - scene.start);
-
-      // الخلفية
-      ctx.fillStyle = scene.bg;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      if (scene.mode === "card") {
-        drawQuoteCard(scene.quote, scene.highlight);
-      } else {
-        // نص رئيسي متحرك
-        ctx.save();
-        const slideY = 560 + (1 - Math.min(localProgress * 2.5, 1)) * 50;
-        ctx.globalAlpha = Math.min(localProgress * 3, 1);
-        ctx.font = "bold 78px sans-serif";
-        ctx.fillStyle = scene.accent;
-        ctx.textAlign = "center";
-        ctx.fillText(scene.text, canvas.width / 2, slideY);
-
-        if (scene.subText) {
-          const num = Math.floor(1 + localProgress * 999);
-          ctx.font = "bold 96px sans-serif";
-          ctx.fillText(num.toString(), canvas.width / 2, slideY + 120);
-        }
-        ctx.restore();
-
-        const bob = Math.sin(elapsed * 3) * 10;
-        drawSilhouette(scene.mode === "prostrate" ? "prostrate" : "supplicate", bob, 1.1);
-      }
-
-      requestAnimationFrame(render);
-    }
-
-    toggleBtn.addEventListener("click", () => {
-      paused = !paused;
-      lastTimestamp = null;
-    });
-
-    restartBtn.addEventListener("click", () => {
-      elapsed = 0;
-      paused = false;
-      lastTimestamp = null;
-    });
-
-    requestAnimationFrame(render);
-  </script>
 </body>
 </html>
