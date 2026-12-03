@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>قالب النصوص الحركية</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #090d16;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      gap: 14px;
+    }
+    .top-bar {
+      width: 100%;
+      max-width: 390px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .top-bar a { color: #38bdf8; text-decoration: none; font-size: 14px; }
+    canvas {
+      width: 100%;
+      max-width: 390px;
+      aspect-ratio: 9 / 16;
+      border-radius: 18px;
+      border: 1px solid #1e293b;
+      background: #0f172a;
+    }
+    button {
+      background: #0284c7;
+      color: #fff;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <a href="../index.html">← العودة للمكتبة</a>
+    <span>قالب النصوص الحركية 9:16</span>
+  </div>
+
+  <canvas id="stage" width="1080" height="1920"></canvas>
+  <button id="replayBtn">إعادة التشغيل</button>
+
+  <script>
+    const canvas = document.getElementById("stage");
+    const ctx = canvas.getContext("2d");
+
+    const slides = [
+      { start: 0, end: 3.5, title: "التقنية لا تسرق وقتك فجأة", tag: "01" },
+      { start: 3.5, end: 7, title: "بل تأخذه دقيقة بعد دقيقة", tag: "02" },
+      { start: 7, end: 11, title: "حتى تعتاد الغياب عن واقعك", tag: "03" },
+      { start: 11, end: 15, title: "انتبه لما تمنحه انتباهك", tag: "04" }
+    ];
+
+    const total = 15;
+    let elapsed = 0;
+    let last = null;
+
+    function draw(ts) {
+      if (!last) last = ts;
+      elapsed = (elapsed + (ts - last) / 1000) % total;
+      last = ts;
+
+      const s = slides.find(item => elapsed >= item.start && elapsed < item.end) || slides[0];
+      const p = (elapsed - s.start) / (s.end - s.start);
+      const ease = 1 - Math.pow(1 - Math.min(p * 2.2, 1), 3);
+
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // شريط تقدم علوي
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(100, 140, 880, 10);
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(100, 140, 880 * (elapsed / total), 10);
+
+      // رقم المشهد
+      ctx.save();
+      ctx.font = "bold 42px sans-serif";
+      ctx.fillStyle = "#38bdf8";
+      ctx.textAlign = "center";
+      ctx.fillText(s.tag, canvas.width / 2, 760);
+
+      // النص الحركي
+      ctx.globalAlpha = ease;
+      ctx.font = "bold 74px sans-serif";
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillText(s.title, canvas.width / 2, 920 + (1 - ease) * 60);
+      ctx.restore();
+
+      requestAnimationFrame(draw);
+    }
+
+    document.getElementById("replayBtn").addEventListener("click", () => {
+      elapsed = 0;
+      last = null;
+    });
+
+    requestAnimationFrame(draw);
+  </script>
+</body>
+</html>
