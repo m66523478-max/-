@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>استوديو الحركة والموشن جرافيك</title>
+  <title>قالب موشن جرافيك سردي عمودي</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: #0f172a;
-      color: #f8fafc;
+      background: #141414;
+      color: #fff;
       font-family: system-ui, -apple-system, sans-serif;
       display: flex;
       flex-direction: column;
@@ -20,168 +20,189 @@
     }
     canvas {
       width: 100%;
-      max-width: 900px;
-      aspect-ratio: 16 / 9;
-      background: #111827;
-      border: 1px solid #334155;
-      border-radius: 12px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      max-width: 390px;
+      aspect-ratio: 9 / 16;
+      border-radius: 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      background: #4a0e1c;
+    }
+    .controls {
+      display: flex;
+      gap: 10px;
     }
     button {
-      background: #2563eb;
+      background: #b91c1c;
       color: #fff;
       border: none;
-      padding: 10px 20px;
-      border-radius: 8px;
-      font-size: 15px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 14px;
       cursor: pointer;
     }
-    button:hover { background: #1d4ed8; }
+    button:hover { background: #991b1b; }
   </style>
 </head>
 <body>
-  <canvas id="scene" width="1280" height="720"></canvas>
-  <button id="replayBtn">إعادة تشغيل المشهد</button>
+  <canvas id="stage" width="1080" height="1920"></canvas>
+  <div class="controls">
+    <button id="toggleBtn">إيقاف / تشغيل</button>
+    <button id="restartBtn">إعادة من البداية</button>
+  </div>
 
   <script>
-    const canvas = document.getElementById("scene");
+    const canvas = document.getElementById("stage");
     const ctx = canvas.getContext("2d");
-    const replayBtn = document.getElementById("replayBtn");
+    const toggleBtn = document.getElementById("toggleBtn");
+    const restartBtn = document.getElementById("restartBtn");
 
-    // نقاط المسار الجغرافي (إحداثيات داخل اللوحة)
-    const startPoint = { x: 240, y: 470, label: "نقطة الانطلاق" };
-    const controlPoint = { x: 640, y: 150 };
-    const endPoint = { x: 1020, y: 260, label: "الوجهة" };
+    // تعريف المشاهد (بالثواني)
+    const scenes = [
+      { start: 0, end: 4, bg: "#4a0e1c", text: "اللي بذنبه بيتوب", accent: "#f8fafc", mode: "supplicate" },
+      { start: 4, end: 8, bg: "#e8b896", text: "ولو كرر الذنب", subText: "1000", accent: "#3b0a14", mode: "count" },
+      { start: 8, end: 14, bg: "#4a0e1c", quote: "فَإِنَّهُ كَانَ لِلْأَوَّابِينَ غَفُورًا", highlight: "لِلْأَوَّابِينَ", mode: "card" },
+      { start: 14, end: 21, bg: "#ecd0ba", text: "كثير الرجوع والتوبة", accent: "#5c1120", mode: "prostrate" }
+    ];
 
-    const duration = 3200; // مدة الحركة بالمللي ثانية
-    let startTime = null;
-    let animationId = null;
+    const totalDuration = 21; // ثانية
+    let elapsed = 0;
+    let lastTimestamp = null;
+    let paused = false;
 
-    function easeInOutCubic(t) {
-      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-    }
-
-    function getQuadraticPoint(t, p0, p1, p2) {
-      const u = 1 - t;
-      return {
-        x: u * u * p0.x + 2 * u * t * p1.x + t * t * p2.x,
-        y: u * u * p0.y + 2 * u * t * p1.y + t * t * p2.y
-      };
-    }
-
-    function drawGeoGrid() {
+    function drawSilhouette(type, yOffset, scale = 1) {
       ctx.save();
-      ctx.strokeStyle = "rgba(148, 163, 184, 0.12)";
-      ctx.lineWidth = 1;
-      const step = 64;
+      ctx.translate(canvas.width / 2, 1280 + yOffset);
+      ctx.scale(scale, scale);
 
-      for (let x = 0; x <= canvas.width; x += step) {
+      // ظل بارز
+      ctx.shadowColor = "rgba(0, 0, 0, 0.45)";
+      ctx.shadowBlur = 28;
+      ctx.shadowOffsetX = 14;
+      ctx.shadowOffsetY = 18;
+      ctx.fillStyle = "#0b0b0c";
+
+      if (type === "supplicate") {
+        // رأس وجذع ويدان مرفوعتان للدعاء
         ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, canvas.height);
-        ctx.stroke();
-      }
-      for (let y = 0; y <= canvas.height; y += step) {
+        ctx.arc(0, -140, 52, 0, Math.PI * 2);
+        ctx.fill();
+
         ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(canvas.width, y);
-        ctx.stroke();
+        ctx.roundRect(-65, -80, 130, 210, 45);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.roundRect(-120, -65, 45, 110, 20);
+        ctx.roundRect(75, -65, 45, 110, 20);
+        ctx.fill();
+      } else {
+        // وضعية سجود مبسطة
+        ctx.beginPath();
+        ctx.roundRect(-140, -30, 280, 90, 40);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(-115, 10, 46, 0, Math.PI * 2);
+        ctx.fill();
       }
       ctx.restore();
     }
 
-    function drawNode(point, color, pulseRadius = 0) {
+    function drawQuoteCard(quote, highlight) {
+      const cardW = 880;
+      const cardH = 340;
+      const x = (canvas.width - cardW) / 2;
+      const y = 740;
+
       ctx.save();
-      if (pulseRadius > 0) {
-        ctx.beginPath();
-        ctx.arc(point.x, point.y, pulseRadius, 0, Math.PI * 2);
-        ctx.strokeStyle = color;
-        ctx.globalAlpha = Math.max(0, 1 - pulseRadius / 45);
-        ctx.lineWidth = 2;
-        ctx.stroke();
+      ctx.shadowColor = "rgba(0, 0, 0, 0.35)";
+      ctx.shadowBlur = 35;
+      ctx.shadowOffsetY = 16;
+      ctx.fillStyle = "#f4efe6";
+      ctx.beginPath();
+      ctx.roundRect(x, y, cardW, cardH, 34);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.font = "bold 54px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#7c1d2e";
+      ctx.fillText(quote, canvas.width / 2, y + cardH / 2 - 15);
+
+      if (highlight) {
+        ctx.font = "bold 34px sans-serif";
+        ctx.fillStyle = "#b91c1c";
+        ctx.fillText("المعنى: " + highlight, canvas.width / 2, y + cardH / 2 + 75);
       }
 
-      ctx.globalAlpha = 1;
+      // دائرة رمز الإيقاف المؤقت أسفل البطاقة
+      const btnY = y + cardH + 90;
       ctx.beginPath();
-      ctx.arc(point.x, point.y, 9, 0, Math.PI * 2);
-      ctx.fillStyle = color;
+      ctx.arc(canvas.width / 2, btnY, 54, 0, Math.PI * 2);
+      ctx.fillStyle = "#f4efe6";
       ctx.fill();
 
-      ctx.font = "bold 20px sans-serif";
-      ctx.fillStyle = "#e2e8f0";
-      ctx.textAlign = "center";
-      ctx.fillText(point.label, point.x, point.y + 32);
+      ctx.fillStyle = "#3b0a14";
+      ctx.fillRect(canvas.width / 2 - 16, btnY - 20, 10, 40);
+      ctx.fillRect(canvas.width / 2 + 6, btnY - 20, 10, 40);
       ctx.restore();
     }
 
-    function drawFrame(timestamp) {
-      if (!startTime) startTime = timestamp;
-      const rawProgress = Math.min((timestamp - startTime) / duration, 1);
-      const progress = easeInOutCubic(rawProgress);
+    function render(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = (timestamp - lastTimestamp) / 1000;
+      lastTimestamp = timestamp;
 
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      drawGeoGrid();
-
-      // عنوان موشن جرافيك علوي
-      ctx.save();
-      ctx.font = "bold 30px sans-serif";
-      ctx.fillStyle = "#f8fafc";
-      ctx.textAlign = "right";
-      ctx.fillText("مسار حركة جيوغرافي وموشن جرافيك", canvas.width - 48, 64);
-      ctx.restore();
-
-      // رسم المسار الكامل بشكل خفيف
-      ctx.save();
-      ctx.setLineDash([10, 10]);
-      ctx.strokeStyle = "rgba(96, 165, 250, 0.35)";
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(startPoint.x, startPoint.y);
-      ctx.quadraticCurveTo(controlPoint.x, controlPoint.y, endPoint.x, endPoint.y);
-      ctx.stroke();
-      ctx.restore();
-
-      // رسم الجزء المقطوع من المسار
-      ctx.save();
-      ctx.strokeStyle = "#38bdf8";
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.moveTo(startPoint.x, startPoint.y);
-      const steps = 60;
-      const activeSteps = Math.max(1, Math.floor(steps * progress));
-      for (let i = 1; i <= activeSteps; i++) {
-        const pt = getQuadraticPoint(i / steps, startPoint, controlPoint, endPoint);
-        ctx.lineTo(pt.x, pt.y);
+      if (!paused) {
+        elapsed = (elapsed + dt) % totalDuration;
       }
-      ctx.stroke();
-      ctx.restore();
 
-      // النقاط والعنصر المتحرك
-      const pulse = (timestamp % 1200) / 1200 * 45;
-      drawNode(startPoint, "#22c55e", pulse);
-      drawNode(endPoint, "#f97316", progress === 1 ? pulse : 0);
+      const scene = scenes.find(s => elapsed >= s.start && elapsed < s.end) || scenes[scenes.length - 1];
+      const localProgress = (elapsed - scene.start) / (scene.end - scene.start);
 
-      const currentPos = getQuadraticPoint(progress, startPoint, controlPoint, endPoint);
-      ctx.save();
-      ctx.translate(currentPos.x, currentPos.y);
-      ctx.rotate(progress * Math.PI * 2);
-      ctx.fillStyle = "#facc15";
-      ctx.fillRect(-12, -12, 24, 24);
-      ctx.restore();
+      // الخلفية
+      ctx.fillStyle = scene.bg;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      if (rawProgress < 1) {
-        animationId = requestAnimationFrame(drawFrame);
+      if (scene.mode === "card") {
+        drawQuoteCard(scene.quote, scene.highlight);
+      } else {
+        // نص رئيسي متحرك
+        ctx.save();
+        const slideY = 560 + (1 - Math.min(localProgress * 2.5, 1)) * 50;
+        ctx.globalAlpha = Math.min(localProgress * 3, 1);
+        ctx.font = "bold 78px sans-serif";
+        ctx.fillStyle = scene.accent;
+        ctx.textAlign = "center";
+        ctx.fillText(scene.text, canvas.width / 2, slideY);
+
+        if (scene.subText) {
+          const num = Math.floor(1 + localProgress * 999);
+          ctx.font = "bold 96px sans-serif";
+          ctx.fillText(num.toString(), canvas.width / 2, slideY + 120);
+        }
+        ctx.restore();
+
+        const bob = Math.sin(elapsed * 3) * 10;
+        drawSilhouette(scene.mode === "prostrate" ? "prostrate" : "supplicate", bob, 1.1);
       }
+
+      requestAnimationFrame(render);
     }
 
-    function startScene() {
-      cancelAnimationFrame(animationId);
-      startTime = null;
-      animationId = requestAnimationFrame(drawFrame);
-    }
+    toggleBtn.addEventListener("click", () => {
+      paused = !paused;
+      lastTimestamp = null;
+    });
 
-    replayBtn.addEventListener("click", startScene);
-    startScene();
+    restartBtn.addEventListener("click", () => {
+      elapsed = 0;
+      paused = false;
+      lastTimestamp = null;
+    });
+
+    requestAnimationFrame(render);
   </script>
 </body>
 </html>
