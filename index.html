@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>استوديو الحركة والموشن جرافيك</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      gap: 14px;
+      padding: 16px;
+    }
+    canvas {
+      width: 100%;
+      max-width: 900px;
+      aspect-ratio: 16 / 9;
+      background: #111827;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    button:hover { background: #1d4ed8; }
+  </style>
+</head>
+<body>
+  <canvas id="scene" width="1280" height="720"></canvas>
+  <button id="replayBtn">إعادة تشغيل المشهد</button>
+
+  <script>
+    const canvas = document.getElementById("scene");
+    const ctx = canvas.getContext("2d");
+    const replayBtn = document.getElementById("replayBtn");
+
+    // نقاط المسار الجغرافي (إحداثيات داخل اللوحة)
+    const startPoint = { x: 240, y: 470, label: "نقطة الانطلاق" };
+    const controlPoint = { x: 640, y: 150 };
+    const endPoint = { x: 1020, y: 260, label: "الوجهة" };
+
+    const duration = 3200; // مدة الحركة بالمللي ثانية
+    let startTime = null;
+    let animationId = null;
+
+    function easeInOutCubic(t) {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    function getQuadraticPoint(t, p0, p1, p2) {
+      const u = 1 - t;
+      return {
+        x: u * u * p0.x + 2 * u * t * p1.x + t * t * p2.x,
+        y: u * u * p0.y + 2 * u * t * p1.y + t * t * p2.y
+      };
+    }
+
+    function drawGeoGrid() {
+      ctx.save();
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.12)";
+      ctx.lineWidth = 1;
+      const step = 64;
+
+      for (let x = 0; x <= canvas.width; x += step) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, canvas.height);
+        ctx.stroke();
+      }
+      for (let y = 0; y <= canvas.height; y += step) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(canvas.width, y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawNode(point, color, pulseRadius = 0) {
+      ctx.save();
+      if (pulseRadius > 0) {
+        ctx.beginPath();
+        ctx.arc(point.x, point.y, pulseRadius, 0, Math.PI * 2);
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = Math.max(0, 1 - pulseRadius / 45);
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      ctx.arc(point.x, point.y, 9, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+
+      ctx.font = "bold 20px sans-serif";
+      ctx.fillStyle = "#e2e8f0";
+      ctx.textAlign = "center";
+      ctx.fillText(point.label, point.x, point.y + 32);
+      ctx.restore();
+    }
+
+    function drawFrame(timestamp) {
+      if (!startTime) startTime = timestamp;
+      const rawProgress = Math.min((timestamp - startTime) / duration, 1);
+      const progress = easeInOutCubic(rawProgress);
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawGeoGrid();
+
+      // عنوان موشن جرافيك علوي
+      ctx.save();
+      ctx.font = "bold 30px sans-serif";
+      ctx.fillStyle = "#f8fafc";
+      ctx.textAlign = "right";
+      ctx.fillText("مسار حركة جيوغرافي وموشن جرافيك", canvas.width - 48, 64);
+      ctx.restore();
+
+      // رسم المسار الكامل بشكل خفيف
+      ctx.save();
+      ctx.setLineDash([10, 10]);
+      ctx.strokeStyle = "rgba(96, 165, 250, 0.35)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(startPoint.x, startPoint.y);
+      ctx.quadraticCurveTo(controlPoint.x, controlPoint.y, endPoint.x, endPoint.y);
+      ctx.stroke();
+      ctx.restore();
+
+      // رسم الجزء المقطوع من المسار
+      ctx.save();
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(startPoint.x, startPoint.y);
+      const steps = 60;
+      const activeSteps = Math.max(1, Math.floor(steps * progress));
+      for (let i = 1; i <= activeSteps; i++) {
+        const pt = getQuadraticPoint(i / steps, startPoint, controlPoint, endPoint);
+        ctx.lineTo(pt.x, pt.y);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // النقاط والعنصر المتحرك
+      const pulse = (timestamp % 1200) / 1200 * 45;
+      drawNode(startPoint, "#22c55e", pulse);
+      drawNode(endPoint, "#f97316", progress === 1 ? pulse : 0);
+
+      const currentPos = getQuadraticPoint(progress, startPoint, controlPoint, endPoint);
+      ctx.save();
+      ctx.translate(currentPos.x, currentPos.y);
+      ctx.rotate(progress * Math.PI * 2);
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(-12, -12, 24, 24);
+      ctx.restore();
+
+      if (rawProgress < 1) {
+        animationId = requestAnimationFrame(drawFrame);
+      }
+    }
+
+    function startScene() {
+      cancelAnimationFrame(animationId);
+      startTime = null;
+      animationId = requestAnimationFrame(drawFrame);
+    }
+
+    replayBtn.addEventListener("click", startScene);
+    startScene();
+  </script>
+</body>
+</html>
