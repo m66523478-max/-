@@ -3,89 +3,255 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>مكتبة قوالب الموشن جرافيك والأنميشن</title>
+  <title>قالب السرد والظلال</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: #0f172a;
+      background: #111827;
       color: #f8fafc;
       font-family: system-ui, -apple-system, sans-serif;
-      padding: 24px 16px;
-      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      gap: 14px;
     }
-    .container { max-width: 720px; margin: 0 auto; }
-    header { margin-bottom: 24px; text-align: center; }
-    header h1 { font-size: 24px; margin-bottom: 8px; }
-    header p { color: #94a3b8; font-size: 14px; }
-    .grid { display: grid; gap: 16px; }
-    .card {
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 14px;
-      padding: 18px;
+    .top-bar {
+      width: 100%;
+      max-width: 390px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
     }
-    .card h2 { font-size: 17px; margin-bottom: 6px; color: #f1f5f9; }
-    .card p { font-size: 13px; color: #94a3b8; line-height: 1.5; }
-    .badge {
-      display: inline-block;
-      background: #334155;
-      color: #38bdf8;
-      font-size: 11px;
-      padding: 3px 8px;
-      border-radius: 6px;
-      margin-bottom: 8px;
+    .top-bar a { color: #93c5fd; text-decoration: none; font-size: 14px; }
+    canvas {
+      width: 100%;
+      max-width: 390px;
+      aspect-ratio: 9 / 16;
+      border-radius: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      background: #4a0e1c;
     }
-    a.btn {
-      background: #2563eb;
+    .controls, .editor {
+      width: 100%;
+      max-width: 390px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .editor {
+      background: #1e293b;
+      padding: 12px;
+      border-radius: 12px;
+      flex-direction: column;
+    }
+    .editor label { font-size: 12px; color: #cbd5e1; }
+    .editor input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
       color: #fff;
-      text-decoration: none;
-      padding: 10px 16px;
+      font-size: 14px;
+    }
+    button {
+      flex: 1;
+      background: #b91c1c;
+      color: #fff;
+      border: none;
+      padding: 10px 14px;
       border-radius: 10px;
       font-size: 14px;
-      white-space: nowrap;
+      cursor: pointer;
     }
-    a.btn:hover { background: #1d4ed8; }
+    button.secondary { background: #334155; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <h1>مكتبة قوالب الموشن جرافيك والأنميشن</h1>
-      <p>اختر القالب المناسب لبدء المشهد وتعديل نصوصه</p>
-    </header>
-
-    <div class="grid">
-      <div class="card">
-        <div>
-          <span class="badge">عمودي 9:16</span>
-          <h2>1. قالب السرد والظلال وبطاقة الاقتباس</h2>
-          <p>مخصص للمقاطع القصيرة: انتقالات لونية، عدّاد أرقام، بطاقة إبراز، وظلال شخصيات.</p>
-        </div>
-        <a class="btn" href="templates/narrative-vertical.html">فتح القالب</a>
-      </div>
-
-      <div class="card">
-        <div>
-          <span class="badge">عمودي 9:16</span>
-          <h2>2. قالب النصوص الحركية (Kinetic Typography)</h2>
-          <p>مخصص للقصص التوعوية والتقنية: ظهور الجمل بإيقاع بصري وتباين عالٍ بدون موسيقى.</p>
-        </div>
-        <a class="btn" href="templates/kinetic-text.html">فتح القالب</a>
-      </div>
-
-      <div class="card">
-        <div>
-          <span class="badge">أفقي 16:9</span>
-          <h2>3. قالب المسارات الجيوغرافية</h2>
-          <p>مخصص للخرائط ومسارات الانتقال بين النقاط مع نبضات بصرية وعناوين حركة.</p>
-        </div>
-        <a class="btn" href="templates/geo-route.html">فتح القالب</a>
-      </div>
-    </div>
+  <div class="top-bar">
+    <a href="../index.html">← العودة للمكتبة</a>
+    <span>قالب السرد 9:16</span>
   </div>
+
+  <canvas id="stage" width="1080" height="1920"></canvas>
+
+  <div class="controls">
+    <button id="toggleBtn">إيقاف / تشغيل</button>
+    <button id="restartBtn" class="secondary">إعادة المشهد</button>
+  </div>
+
+  <div class="editor">
+    <label>الجملة الأولى:</label>
+    <input id="s1Input" value="اللي بذنبه بيتوب" />
+    <label>الجملة الثانية (مع العدّاد):</label>
+    <input id="s2Input" value="ولو كرر الذنب" />
+    <label>نص البطاقة / الآية:</label>
+    <input id="quoteInput" value="فَإِنَّهُ كَانَ لِلْأَوَّابِينَ غَفُورًا" />
+    <label>الكلمة المبرزة:</label>
+    <input id="highlightInput" value="لِلْأَوَّابِينَ" />
+    <button id="applyBtn" class="secondary">تحديث النصوص في المشهد</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("stage");
+    const ctx = canvas.getContext("2d");
+
+    let scenes = [
+      { start: 0, end: 4.5, bg: "#4a0e1c", text: "اللي بذنبه بيتوب", accent: "#f8fafc", mode: "supplicate" },
+      { start: 4.5, end: 9, bg: "#e8b896", text: "ولو كرر الذنب", maxCount: 1000, accent: "#3b0a14", mode: "count" },
+      { start: 9, end: 15, bg: "#4a0e1c", quote: "فَإِنَّهُ كَانَ لِلْأَوَّابِينَ غَفُورًا", highlight: "لِلْأَوَّابِينَ", mode: "card" },
+      { start: 15, end: 21, bg: "#ecd0ba", text: "كثير الرجوع والتوبة", accent: "#5c1120", mode: "prostrate" }
+    ];
+
+    const totalDuration = 21;
+    let elapsed = 0;
+    let lastTimestamp = null;
+    let paused = false;
+
+    function drawMoon(progress) {
+      ctx.save();
+      const x = 860;
+      const y = 260;
+      ctx.beginPath();
+      ctx.arc(x, y, 72, 0, Math.PI * 2);
+      ctx.fillStyle = progress > 0.5 ? "#fde68a" : "#fca5a5";
+      ctx.globalAlpha = 0.85;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawSilhouette(type, yOffset) {
+      ctx.save();
+      ctx.translate(canvas.width / 2, 1320 + yOffset);
+      ctx.shadowColor = "rgba(0, 0, 0, 0.45)";
+      ctx.shadowBlur = 30;
+      ctx.shadowOffsetX = 14;
+      ctx.shadowOffsetY = 18;
+      ctx.fillStyle = "#0b0b0c";
+
+      if (type === "supplicate") {
+        ctx.beginPath();
+        ctx.arc(0, -145, 54, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.roundRect(-68, -82, 136, 215, 45);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.roundRect(-124, -68, 46, 112, 22);
+        ctx.roundRect(78, -68, 46, 112, 22);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.roundRect(-145, -28, 290, 92, 42);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(-118, 12, 48, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawQuoteCard(quote, highlight) {
+      const cardW = 900;
+      const cardH = 350;
+      const x = (canvas.width - cardW) / 2;
+      const y = 720;
+
+      ctx.save();
+      ctx.shadowColor = "rgba(0, 0, 0, 0.35)";
+      ctx.shadowBlur = 35;
+      ctx.shadowOffsetY = 16;
+      ctx.fillStyle = "#f4efe6";
+      ctx.beginPath();
+      ctx.roundRect(x, y, cardW, cardH, 36);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.font = "bold 52px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#7c1d2e";
+      ctx.fillText(quote, canvas.width / 2, y + cardH / 2 - 18);
+
+      if (highlight) {
+        ctx.font = "bold 36px sans-serif";
+        ctx.fillStyle = "#b91c1c";
+        ctx.fillText(highlight, canvas.width / 2, y + cardH / 2 + 78);
+      }
+
+      const btnY = y + cardH + 92;
+      ctx.beginPath();
+      ctx.arc(canvas.width / 2, btnY, 54, 0, Math.PI * 2);
+      ctx.fillStyle = "#f4efe6";
+      ctx.fill();
+
+      ctx.fillStyle = "#3b0a14";
+      ctx.fillRect(canvas.width / 2 - 16, btnY - 20, 10, 40);
+      ctx.fillRect(canvas.width / 2 + 6, btnY - 20, 10, 40);
+      ctx.restore();
+    }
+
+    function render(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = (timestamp - lastTimestamp) / 1000;
+      lastTimestamp = timestamp;
+
+      if (!paused) elapsed = (elapsed + dt) % totalDuration;
+
+      const scene = scenes.find(s => elapsed >= s.start && elapsed < s.end) || scenes[scenes.length - 1];
+      const localProgress = (elapsed - scene.start) / (scene.end - scene.start);
+
+      ctx.fillStyle = scene.bg;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      drawMoon(elapsed / totalDuration);
+
+      if (scene.mode === "card") {
+        drawQuoteCard(scene.quote, scene.highlight);
+      } else {
+        ctx.save();
+        const slideY = 560 + (1 - Math.min(localProgress * 2.5, 1)) * 50;
+        ctx.globalAlpha = Math.min(localProgress * 3, 1);
+        ctx.font = "bold 76px sans-serif";
+        ctx.fillStyle = scene.accent;
+        ctx.textAlign = "center";
+        ctx.fillText(scene.text, canvas.width / 2, slideY);
+
+        if (scene.maxCount) {
+          const num = Math.floor(1 + localProgress * (scene.maxCount - 1));
+          ctx.font = "bold 98px sans-serif";
+          ctx.fillText(num.toString(), canvas.width / 2, slideY + 125);
+        }
+        ctx.restore();
+
+        drawSilhouette(scene.mode === "prostrate" ? "prostrate" : "supplicate", Math.sin(elapsed * 3) * 10);
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    document.getElementById("toggleBtn").addEventListener("click", () => {
+      paused = !paused;
+      lastTimestamp = null;
+    });
+
+    document.getElementById("restartBtn").addEventListener("click", () => {
+      elapsed = 0;
+      paused = false;
+      lastTimestamp = null;
+    });
+
+    document.getElementById("applyBtn").addEventListener("click", () => {
+      scenes[0].text = document.getElementById("s1Input").value;
+      scenes[1].text = document.getElementById("s2Input").value;
+      scenes[2].quote = document.getElementById("quoteInput").value;
+      scenes[2].highlight = document.getElementById("highlightInput").value;
+      elapsed = 0;
+      paused = false;
+    });
+
+    requestAnimationFrame(render);
+  </script>
 </body>
 </html>
